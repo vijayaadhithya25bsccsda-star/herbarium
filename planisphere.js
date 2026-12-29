@@ -5,6 +5,7 @@
   const alignmentFill = document.getElementById("alignment-fill");
   const alignmentPct = document.getElementById("alignment-pct");
   const moveCountEl = document.getElementById("move-count");
+  const constellationCountEl = document.getElementById("constellation-count");
   const solvedBanner = document.getElementById("solved-banner");
   const btnScramble = document.getElementById("btn-scramble");
   const btnSolve = document.getElementById("btn-solve");
@@ -27,10 +28,10 @@
     solved: false,
     time: 0,
     rewardParticles: [],
+    selectedStar: null, // { cIdx, sIdx }
   };
 
   // Three concentric rotatable rings with coupled celestial mechanics
-  // coupling: [delta_ring0, delta_ring1, delta_ring2] per 1x rotation of this ring
   const rings = [
     {
       name: "Pressed Flora",
@@ -38,7 +39,7 @@
       outerRatio: 0.96,
       angle: 0,
       target: 0,
-      coupling: [1, -1, 0], // Outer spins Middle in opposite direction
+      coupling: [1, -1, 0],
       fill: "rgba(18, 42, 46, 0.72)",
       stroke: "rgba(190, 235, 215, 0.35)",
       type: "flora",
@@ -49,7 +50,7 @@
       outerRatio: 0.70,
       angle: 0,
       target: 0,
-      coupling: [0, 1, 1], // Middle spins Inner in same direction
+      coupling: [0, 1, 1],
       fill: "rgba(12, 28, 38, 0.78)",
       stroke: "rgba(145, 210, 255, 0.35)",
       type: "constellation",
@@ -60,10 +61,58 @@
       outerRatio: 0.44,
       angle: 0,
       target: 0,
-      coupling: [1, 0, 1], // Inner spins Outer in same direction
+      coupling: [1, 0, 1],
       fill: "rgba(22, 34, 42, 0.85)",
       stroke: "rgba(255, 220, 145, 0.4)",
       type: "sigil",
+    },
+  ];
+
+  // Hidden constellations inside the planisphere, unlocked by matching botanical symbols
+  const hiddenConstellations = [
+    {
+      name: "Fernis Major",
+      floraKind: 0,
+      color: "#8ff5d4",
+      discovered: false,
+      completed: false,
+      stars: [
+        { rx: -0.11, ry: -0.09 },
+        { rx: -0.05, ry: -0.13 },
+        { rx: 0.02, ry: -0.10 },
+        { rx: 0.06, ry: -0.03 },
+      ],
+      edges: [[0, 1], [1, 2], [2, 3]],
+      connected: [],
+    },
+    {
+      name: "Orchidus",
+      floraKind: 1,
+      color: "#9bd8ff",
+      discovered: false,
+      completed: false,
+      stars: [
+        { rx: 0.09, ry: 0.02 },
+        { rx: 0.13, ry: 0.09 },
+        { rx: 0.05, ry: 0.13 },
+        { rx: -0.01, ry: 0.08 },
+      ],
+      edges: [[0, 1], [1, 2], [2, 3], [3, 0]],
+      connected: [],
+    },
+    {
+      name: "Lotis Minor",
+      floraKind: 2,
+      color: "#ff9ed8",
+      discovered: false,
+      completed: false,
+      stars: [
+        { rx: -0.12, ry: 0.05 },
+        { rx: -0.07, ry: 0.11 },
+        { rx: -0.02, ry: 0.04 },
+      ],
+      edges: [[0, 1], [1, 2]],
+      connected: [],
     },
   ];
 
@@ -87,7 +136,6 @@
     ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
   }
 
-  // Scramble using valid coupled moves so the puzzle is guaranteed solvable
   function scrambleRings() {
     for (const r of rings) r.angle = 0;
     for (let m = 0; m < 8; m++) {
@@ -102,17 +150,23 @@
     }
     state.moves = 0;
     state.rewardParticles = [];
+    state.selectedStar = null;
+    for (const c of hiddenConstellations) {
+      c.discovered = false;
+      c.completed = false;
+      c.connected = [];
+    }
     updateAlignment();
   }
 
-  function spawnRewardBurst() {
+  function spawnRewardBurst(x = state.cx, y = state.cy, count = 48) {
     const colors = ["#ffe394", "#8ff5d4", "#9bd8ff", "#ff9ed8"];
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const speed = 40 + Math.random() * 140;
+      const speed = 35 + Math.random() * 130;
       state.rewardParticles.push({
-        x: state.cx,
-        y: state.cy,
+        x,
+        y,
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed,
         r: 2 + Math.random() * 3,
@@ -122,7 +176,28 @@
     }
   }
 
+  function checkStarDiscovery() {
+    // Determine which outer-ring sector is currently at the top meridian (angle ~ 0)
+    const outerAngle = normAngle(rings[0].angle);
+    const sectorAtTop = ((Math.round(-outerAngle / SECTOR_ANGLE) % SECTORS) + SECTORS) % SECTORS;
+    const floraKind = sectorAtTop % 4;
+
+    for (const c of hiddenConstellations) {
+      if (!c.discovered && c.floraKind === floraKind) {
+        c.discovered = true;
+        const firstStar = c.stars[0];
+        spawnRewardBurst(
+          state.cx + firstStar.rx * state.maxR,
+          state.cy + firstStar.ry * state.maxR,
+          18
+        );
+      }
+    }
+  }
+
   function updateAlignment() {
+    checkStarDiscovery();
+
     let totalScore = 0;
     for (const r of rings) {
       const diff = Math.abs(normAngle(r.angle - r.target));
@@ -134,9 +209,12 @@
     alignmentPct.textContent = `${pct}%`;
     moveCountEl.textContent = `Moves: ${state.moves}`;
 
+    const completedCount = hiddenConstellations.filter((c) => c.completed).length;
+    constellationCountEl.textContent = `Stars: ${completedCount}/${hiddenConstellations.length}`;
+
     const isSolved = rings.every((r) => Math.abs(normAngle(r.angle - r.target)) < 0.08);
     if (isSolved && !state.solved) {
-      spawnRewardBurst();
+      spawnRewardBurst(state.cx, state.cy, 64);
     }
     state.solved = isSolved;
     solvedBanner.classList.toggle("hidden", !isSolved);
@@ -253,6 +331,67 @@
     ctx.restore();
   }
 
+  function drawHiddenConstellations() {
+    const { cx, cy, maxR, time } = state;
+
+    hiddenConstellations.forEach((c, cIdx) => {
+      // Draw connected edges
+      ctx.save();
+      ctx.strokeStyle = c.completed ? "#ffe394" : c.color;
+      ctx.lineWidth = c.completed ? 2.2 : 1.5;
+      ctx.globalAlpha = c.completed ? 0.95 : 0.75;
+      for (const [a, b] of c.connected) {
+        const sA = c.stars[a];
+        const sB = c.stars[b];
+        ctx.beginPath();
+        ctx.moveTo(cx + sA.rx * maxR, cy + sA.ry * maxR);
+        ctx.lineTo(cx + sB.rx * maxR, cy + sB.ry * maxR);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Draw stars
+      c.stars.forEach((s, sIdx) => {
+        const sx = cx + s.rx * maxR;
+        const sy = cy + s.ry * maxR;
+        const isSelected =
+          state.selectedStar &&
+          state.selectedStar.cIdx === cIdx &&
+          state.selectedStar.sIdx === sIdx;
+
+        if (!c.discovered) {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+
+        const pulse = 0.75 + 0.25 * Math.sin(time * 3 + sIdx);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = c.completed ? "#ffe394" : c.color;
+        ctx.globalAlpha = 0.35 * pulse;
+        ctx.beginPath();
+        ctx.arc(sx, sy, isSelected ? 10 : 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = isSelected ? "#ffe394" : "#ffffff";
+        ctx.beginPath();
+        ctx.arc(sx, sy, isSelected ? 3.8 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (c.completed) {
+        const anchor = c.stars[0];
+        ctx.fillStyle = "#ffe394";
+        ctx.font = "600 11px Segoe UI, sans-serif";
+        ctx.fillText(c.name, cx + anchor.rx * maxR - 18, cy + anchor.ry * maxR - 10);
+      }
+    });
+  }
+
   // --- Render Loop ---
 
   let lastTime = performance.now();
@@ -265,7 +404,6 @@
     const { w, h, cx, cy, maxR } = state;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle radial glow behind planisphere
     const bgGlow = ctx.createRadialGradient(cx, cy, maxR * 0.1, cx, cy, maxR * 1.25);
     bgGlow.addColorStop(0, state.solved ? "rgba(110, 255, 215, 0.22)" : "rgba(80, 200, 195, 0.09)");
     bgGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -280,7 +418,6 @@
         ? rings[state.hoverRing].coupling
         : null;
 
-    // Draw each concentric ring
     rings.forEach((ring, rIdx) => {
       const rIn = ring.innerRatio * maxR;
       const rOut = ring.outerRatio * maxR;
@@ -361,6 +498,9 @@
     ctx.stroke();
     ctx.restore();
 
+    // Hidden constellations inside the center dome
+    drawHiddenConstellations();
+
     // Reward particles
     if (state.rewardParticles.length > 0) {
       ctx.save();
@@ -402,7 +542,57 @@
     return -1;
   }
 
+  function getDiscoveredStarAt(x, y) {
+    for (let cIdx = 0; cIdx < hiddenConstellations.length; cIdx++) {
+      const c = hiddenConstellations[cIdx];
+      if (!c.discovered) continue;
+      for (let sIdx = 0; sIdx < c.stars.length; sIdx++) {
+        const sx = state.cx + c.stars[sIdx].rx * state.maxR;
+        const sy = state.cy + c.stars[sIdx].ry * state.maxR;
+        if (Math.hypot(x - sx, y - sy) < 14) {
+          return { cIdx, sIdx };
+        }
+      }
+    }
+    return null;
+  }
+
+  function tryConnectStars(a, b) {
+    if (a.cIdx !== b.cIdx || a.sIdx === b.sIdx) return;
+    const c = hiddenConstellations[a.cIdx];
+    const hasEdge = c.edges.some(
+      ([u, v]) => (u === a.sIdx && v === b.sIdx) || (u === b.sIdx && v === a.sIdx)
+    );
+    const already = c.connected.some(
+      ([u, v]) => (u === a.sIdx && v === b.sIdx) || (u === b.sIdx && v === a.sIdx)
+    );
+    if (hasEdge && !already) {
+      c.connected.push([a.sIdx, b.sIdx]);
+      if (c.connected.length === c.edges.length) {
+        c.completed = true;
+        spawnRewardBurst(
+          state.cx + c.stars[0].rx * state.maxR,
+          state.cy + c.stars[0].ry * state.maxR,
+          40
+        );
+      }
+      updateAlignment();
+    }
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
+    const starHit = getDiscoveredStarAt(e.clientX, e.clientY);
+    if (starHit) {
+      if (state.selectedStar) {
+        tryConnectStars(state.selectedStar, starHit);
+        state.selectedStar = null;
+      } else {
+        state.selectedStar = starHit;
+      }
+      return;
+    }
+
+    state.selectedStar = null;
     const idx = getRingAt(e.clientX, e.clientY);
     if (idx !== -1) {
       state.activeRing = idx;
@@ -450,6 +640,11 @@
   btnScramble.addEventListener("click", scrambleRings);
   btnSolve.addEventListener("click", () => {
     for (const r of rings) r.angle = r.target;
+    for (const c of hiddenConstellations) {
+      c.discovered = true;
+      c.connected = [...c.edges];
+      c.completed = true;
+    }
     updateAlignment();
   });
 
