@@ -92,6 +92,13 @@ body {
   color: #9fffe8;
 }
 
+.moves {
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 224, 138, 0.9);
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+}
+
 .actions {
   display: flex;
   gap: 10px;
