@@ -26,8 +26,10 @@
     startAngles: [0, 0, 0],
     moves: 0,
     solved: false,
+    portalProgress: 0,
     time: 0,
     rewardParticles: [],
+    portalParticles: [],
     selectedStar: null, // { cIdx, sIdx }
   };
 
@@ -150,6 +152,8 @@
     }
     state.moves = 0;
     state.rewardParticles = [];
+    state.portalParticles = [];
+    state.portalProgress = 0;
     state.selectedStar = null;
     for (const c of hiddenConstellations) {
       c.discovered = false;
@@ -212,7 +216,10 @@
     const completedCount = hiddenConstellations.filter((c) => c.completed).length;
     constellationCountEl.textContent = `Stars: ${completedCount}/${hiddenConstellations.length}`;
 
-    const isSolved = rings.every((r) => Math.abs(normAngle(r.angle - r.target)) < 0.08);
+    const allAligned = rings.every((r) => Math.abs(normAngle(r.angle - r.target)) < 0.08);
+    const allConstellations = completedCount === hiddenConstellations.length;
+    const isSolved = allAligned && allConstellations;
+
     if (isSolved && !state.solved) {
       spawnRewardBurst(state.cx, state.cy, 64);
     }
@@ -500,6 +507,61 @@
 
     // Hidden constellations inside the center dome
     drawHiddenConstellations();
+
+    // Magical sky portal (hidden until all puzzle conditions are satisfied)
+    const targetPortal = state.solved ? 1 : 0;
+    state.portalProgress += (targetPortal - state.portalProgress) * Math.min(1, dt * 3.5);
+    if (state.portalProgress > 0.01) {
+      const pR = maxR * 0.175 * state.portalProgress;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.globalCompositeOperation = "lighter";
+
+      // Swirling astral core
+      const pGrad = ctx.createRadialGradient(0, 0, pR * 0.1, 0, 0, pR * 1.3);
+      pGrad.addColorStop(0, "rgba(255, 245, 200, 0.95)");
+      pGrad.addColorStop(0.45, "rgba(110, 245, 225, 0.65)");
+      pGrad.addColorStop(0.8, "rgba(130, 175, 255, 0.25)");
+      pGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, pR * 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Counter-rotating glowing portal rings
+      for (let k = 0; k < 3; k++) {
+        ctx.save();
+        ctx.rotate(state.time * (k % 2 === 0 ? 1.4 : -1.9) + k);
+        ctx.strokeStyle = k === 0 ? "#ffe394" : k === 1 ? "#8ff5d4" : "#9bd8ff";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([8 + k * 4, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, pR * (0.55 + k * 0.2), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Spawn & update orbiting portal particles
+      if (state.portalParticles.length < 36) {
+        state.portalParticles.push({
+          angle: Math.random() * Math.PI * 2,
+          radius: pR * (0.35 + Math.random() * 0.85),
+          speed: 1.5 + Math.random() * 2.2,
+          size: 1.2 + Math.random() * 2,
+        });
+      }
+      for (const pp of state.portalParticles) {
+        pp.angle += pp.speed * dt;
+        const px = Math.cos(pp.angle) * pp.radius * state.portalProgress;
+        const py = Math.sin(pp.angle) * pp.radius * state.portalProgress;
+        ctx.fillStyle = "rgba(220, 255, 245, 0.85)";
+        ctx.beginPath();
+        ctx.arc(px, py, pp.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
 
     // Reward particles
     if (state.rewardParticles.length > 0) {
