@@ -1,0 +1,149 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #0c1f24 0%, #050c10 100%);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #e6f4f1;
+  user-select: none;
+}
+
+#planisphere {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: grab;
+  touch-action: none;
+}
+
+#planisphere.dragging {
+  cursor: grabbing;
+}
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 24px;
+}
+
+.panel {
+  max-width: 400px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(8, 22, 27, 0.58);
+  border: 1px solid rgba(175, 235, 215, 0.18);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.panel h1 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #e8fff6;
+  margin-bottom: 4px;
+}
+
+.panel p {
+  font-size: 0.78rem;
+  color: rgba(215, 242, 235, 0.75);
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+}
+
+.meter {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5ce6c8, #ffe08a);
+  transition: width 0.15s ease;
+}
+
+.pct {
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #9fffe8;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+  align-self: flex-start;
+}
+
+.pill {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(175, 235, 215, 0.24);
+  background: rgba(10, 26, 32, 0.65);
+  color: #d8f6ee;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.pill:hover {
+  background: rgba(20, 48, 56, 0.8);
+  border-color: rgba(175, 235, 215, 0.5);
+  transform: translateY(-1px);
+}
+
+.solved-banner {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: rgba(14, 38, 36, 0.82);
+  border: 1px solid rgba(255, 224, 138, 0.55);
+  box-shadow: 0 0 28px rgba(110, 255, 220, 0.22);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.solved-banner.hidden {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.solved-banner h2 {
+  font-size: 0.95rem;
+  color: #ffe699;
+  margin-bottom: 2px;
+}
+
+.solved-banner p {
+  font-size: 0.78rem;
+  color: #d4f7ec;
+}

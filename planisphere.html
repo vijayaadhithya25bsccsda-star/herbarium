@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pressed-Flora Planisphere — Botanical Puzzle</title>
+  <link rel="stylesheet" href="planisphere.css" />
+</head>
+<body>
+  <canvas id="planisphere"></canvas>
+
+  <div class="hud">
+    <div class="panel">
+      <h1>Pressed-Flora Planisphere</h1>
+      <p>Drag any concentric ring to rotate · Align the botanical &amp; star sigils with the top meridian</p>
+      <div class="status-row">
+        <span class="label">Alignment</span>
+        <div class="meter"><div id="alignment-fill" class="fill"></div></div>
+        <span id="alignment-pct" class="pct">0%</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="btn-scramble" class="pill">Scramble Rings</button>
+      <button id="btn-solve" class="pill">Reveal Alignment</button>
+    </div>
+  </div>
+
+  <div id="solved-banner" class="solved-banner hidden">
+    <h2>Planisphere Aligned</h2>
+    <p>The pressed-flora sigils and constellations are in harmony.</p>
+  </div>
+
+  <script src="planisphere.js"></script>
+</body>
+</html>
