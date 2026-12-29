@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luminescent Herbarium — 2D Botanical Glass Conservatory</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="conservatory"></canvas>
+
+  <div class="hud">
+    <div class="title-block">
+      <h1>Luminescent Herbarium</h1>
+      <p>Click anywhere to release spores · Move cursor to stir the air</p>
+    </div>
+
+    <div class="controls">
+      <button id="btn-atmosphere" class="pill active" title="Toggle lighting mood">
+        <span class="dot"></span> Moonlit
+      </button>
+      <button id="btn-breeze" class="pill active" title="Toggle gentle breeze">
+        Breeze: On
+      </button>
+      <button id="btn-glow" class="pill active" title="Toggle bioluminescence">
+        Glow: High
+      </button>
+    </div>
+  </div>
+
+  <script src="conservatory.js"></script>
+</body>
+</html>
